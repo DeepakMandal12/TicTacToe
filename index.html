@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic-Tac-Toe Game</title>
+    <!-- 
+        NOTE: I have corrected the Font Awesome link. In the file you referenced, 
+        it was incorrectly wrapped in a Google Search URL. I have fixed it here
+        to ensure the icons display correctly. 
+    -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        /*
+        --------------------------------------------------------
+        1. Base and Layout Styles
+        --------------------------------------------------------
+        */
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1f4068, #162a40);
+            color: #f7f7f7;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .container {
+            background-color: #2c5885;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+            width: 100%;
+            max-width: 400px; /* Max width for the game area */
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            color: #e5e5e5;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        /*
+        --------------------------------------------------------
+        2. Game Board Styles (Fixed Grid Layout)
+        --------------------------------------------------------
+        */
+        #gameBoard {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 8px;
+            margin: 20px auto;
+            border-radius: 10px;
+            overflow: hidden;
+            background-color: #1f4068;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+            width: 90%; /* Use percentage width */
+            max-width: 350px;
+            aspect-ratio: 1 / 1; /* Keep it square */
+        }
+        
+        .cell {
+            /* Basic appearance */
+            background-color: #3b74b1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            /* Font size scales with viewport, but has a max size */
+            font-size: min(15vw, 60px); 
+            cursor: pointer;
+            transition: background-color 0.2s ease-in-out, box-shadow 0.1s;
+            border-radius: 8px;
+            color: #e5e5e5;
+            user-select: none;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            /* Ensure cell contents (X/O) are centered */
+            line-height: 1; 
+        }
+
+        .cell:hover:not(.x, .o) {
+            background-color: #4a8ac7;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+        }
+        
+        .cell.x { color: #f94144; /* Red/Orange */ }
+        .cell.o { color: #43aa8b; /* Green/Teal */ }
+
+        .cell.win {
+            background-color: #ffd166 !important; /* Yellow highlight for winning cells */
+            box-shadow: 0 0 20px #ffd166, 0 0 40px #ffd166;
+            transform: scale(1.05);
+        }
+
+        /*
+        --------------------------------------------------------
+        3. Status and Button Styles
+        --------------------------------------------------------
+        */
+        #gameStatus {
+            font-size: 1.5rem;
+            margin-bottom: 25px;
+            height: 30px; 
+            font-weight: bold;
+        }
+
+        #gameStatus .x-turn { color: #f94144; }
+        #gameStatus .o-turn { color: #43aa8b; }
+        #gameStatus .win-message { color: #ffd166; }
+        #gameStatus .draw-message { color: #88a0b0; }
+
+        .button-group {
+            display: flex;
+            justify-content: center;
+        }
+
+        #resetButton {
+            padding: 12px 30px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #2c5885;
+            background-color: #ffffff;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3);
+            transition: all 0.2s ease-in-out;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        #resetButton:hover {
+            background-color: #ffd166;
+            color: #1f4068;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        #resetButton:active {
+            transform: translateY(0);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Tic-Tac-Toe</h1>
+
+        <div id="gameStatus">
+            <!-- Initial status message set by JS -->
+        </div>
+
+        <div id="gameBoard">
+            <!-- Cells defined statically -->
+            <div data-index="0" class="cell"></div>
+            <div data-index="1" class="cell"></div>
+            <div data-index="2" class="cell"></div>
+            <div data-index="3" class="cell"></div>
+            <div data-index="4" class="cell"></div>
+            <div data-index="5" class="cell"></div>
+            <div data-index="6" class="cell"></div>
+            <div data-index="7" class="cell"></div>
+            <div data-index="8" class="cell"></div>
+        </div>
+
+        <div class="button-group">
+            <button id="resetButton" onclick="handleResetGame()">
+                New Game
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Game State Variables
+        let gameBoard = ['', '', '', '', '', '', '', '', ''];
+        let currentPlayer = 'X';
+        let gameActive = true;
+        
+        // DOM Elements
+        const statusDisplay = document.getElementById('gameStatus');
+        const cells = document.querySelectorAll('.cell');
+
+        // Winning Combinations (indices of gameBoard)
+        const winningConditions = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // Rows
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // Columns
+            [0, 4, 8], [2, 4, 6]             // Diagonals
+        ];
+
+        /* --------------------------------------------------------
+        Game Logic Functions
+        --------------------------------------------------------
+        */
+
+        // Update the status message displayed to the user
+        function updateStatus(message, className) {
+            statusDisplay.innerHTML = message;
+            // statusDisplay.className = className; // Keeping the status class management simple
+        }
+
+        // Message templates
+        const winMessage = (winner) => `<span class="win-message">Player ${winner} has Won!</span>`;
+        const drawMessage = `<span class="draw-message">Game Ended in a Draw!</span>`;
+        const currentPlayerTurn = (player) => `<span class="${player.toLowerCase()}-turn">It's Player ${player}'s Turn</span>`;
+
+        // Initialize or reset the game
+        function initializeGame() {
+            gameBoard.fill('');
+            currentPlayer = 'X';
+            gameActive = true;
+            
+            // Clear all cells and reset visual state
+            cells.forEach(cell => {
+                cell.innerHTML = '';
+                cell.classList.remove('x', 'o', 'win'); // Remove all player/win classes
+                cell.style.pointerEvents = 'auto'; // Re-enable clicks
+            });
+
+            updateStatus(currentPlayerTurn(currentPlayer), '');
+        }
+
+        // Checks if the current move results in a win or a draw
+        function checkGameStatus() {
+            let roundWon = false;
+            let winningCells = [];
+
+            for (let i = 0; i < winningConditions.length; i++) {
+                const [a, b, c] = winningConditions[i];
+                
+                // If the first cell is empty, no win is possible on this row/col/diag yet
+                if (gameBoard[a] === '') {
+                    continue;
+                }
+                
+                // Check if all three match
+                if (gameBoard[a] === gameBoard[b] && gameBoard[b] === gameBoard[c]) {
+                    roundWon = true;
+                    winningCells = winningConditions[i];
+                    break;
+                }
+            }
+
+            if (roundWon) {
+                gameActive = false;
+                updateStatus(winMessage(currentPlayer), 'win-message');
+                highlightWinningCells(winningCells);
+                // Prevent further clicks
+                cells.forEach(cell => cell.style.pointerEvents = 'none');
+                return;
+            }
+
+            // Check for Draw 
+            let roundDraw = !gameBoard.includes('');
+            if (roundDraw) {
+                gameActive = false;
+                updateStatus(drawMessage, 'draw-message');
+                // Prevent further clicks
+                cells.forEach(cell => cell.style.pointerEvents = 'none');
+                return;
+            }
+
+            // If the game is still active, switch player
+            handlePlayerChange();
+        }
+
+        // Switches the current player and updates the status display
+        function handlePlayerChange() {
+            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+            updateStatus(currentPlayerTurn(currentPlayer), '');
+        }
+
+        // Applies the 'win' class to the winning cells
+        function highlightWinningCells(indices) {
+            indices.forEach(index => {
+                cells[index].classList.add('win');
+            });
+        }
+
+        // Handles a cell click event
+        function handleCellClick(event) {
+            const clickedCell = event.target;
+            const clickedCellIndex = parseInt(clickedCell.getAttribute('data-index'));
+
+            // Guard Clause: Prevent moves if game is inactive or cell is already taken
+            if (gameBoard[clickedCellIndex] !== '' || !gameActive) {
+                return;
+            }
+
+            // 1. Update the game state (model)
+            gameBoard[clickedCellIndex] = currentPlayer;
+
+            // 2. Update the visual interface (view)
+            clickedCell.classList.add(currentPlayer.toLowerCase());
+            // Use Font Awesome icon representation for better visuals
+            clickedCell.innerHTML = currentPlayer === 'X' 
+                ? '<i class="fas fa-times"></i>' 
+                : '<i class="far fa-circle"></i>';
+            
+            // 3. Check for win/draw and switch player
+            checkGameStatus();
+        }
+
+        // Resets the entire game
+        function handleResetGame() {
+            initializeGame();
+        }
+
+        // Attach event listeners and start the game
+        window.onload = function() {
+            // Attach click handler to each cell once
+            cells.forEach(cell => {
+                // Important: The event listener is attached here for all cells
+                cell.addEventListener('click', handleCellClick);
+            });
+            
+            // Start the game
+            initializeGame();
+        }
+
+    </script>
+</body>
+</html>
